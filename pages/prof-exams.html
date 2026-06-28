@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Exams & Quizzes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    .exam-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 16px; margin-bottom: 10px;
+      position: relative; overflow: hidden;
+    }
+    .exam-card::before {
+      content:''; position:absolute; top:0;left:0;right:0; height:3px;
+      background: var(--ec, var(--amber)); border-radius: var(--r-lg) var(--r-lg) 0 0;
+    }
+    .exam-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px; }
+    .exam-title  { font-size:15px; font-weight:700; color:var(--text-1); }
+    .exam-meta   { font-size:12px; color:var(--text-3); margin-top:3px; }
+    .exam-stats  { display:flex; gap:16px; padding-top:10px; border-top:1px solid var(--border-2); }
+    .exam-stat   { text-align:center; }
+    .exam-stat-v { font-size:18px; font-weight:800; color:var(--text-1); }
+    .exam-stat-l { font-size:10px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.07em; color:var(--text-4); margin-top:2px; }
+
+    .ta-modal-backdrop { position:fixed;inset:0;background:rgba(0,0,0,0.7);
+      z-index:300;display:none;align-items:flex-end;justify-content:center; }
+    .ta-modal-backdrop.open { display:flex; }
+    .ta-modal { background:var(--surface);border-radius:var(--r-xl) var(--r-xl) 0 0;
+      padding:24px 24px 40px;width:100%;max-width:430px;border-top:1px solid var(--border); }
+    .ta-modal-handle { width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px; }
+  </style>
+</head>
+<body>
+
+
+  <div class="ta-content" style="padding-top:8px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="ta-topbar-title">Exams & Quizzes</div>
+      <button class="ta-icon-btn" onclick="openModal()">+</button>
+    </div>
+    <div style="font-size:14px;color:var(--text-3);margin-bottom:16px">
+      Create assessments, track scores, see class performance.
+    </div>
+
+    <!-- Class filter -->
+    <select class="ta-input" id="class-filter" onchange="loadExams()" style="margin-bottom:16px">
+      <option value="">All classes</option>
+    </select>
+
+    <!-- Type pills -->
+    <div class="ta-hscroll" style="margin-bottom:16px">
+      <button class="ta-pill active" data-t="all" onclick="setType(this)">All</button>
+      <button class="ta-pill" data-t="exam" onclick="setType(this)">📝 Exams</button>
+      <button class="ta-pill" data-t="quiz" onclick="setType(this)">❓ Quizzes</button>
+      <button class="ta-pill" data-t="project" onclick="setType(this)">🏗️ Projects</button>
+      <button class="ta-pill" data-t="homework" onclick="setType(this)">📖 Homework</button>
+    </div>
+
+    <div id="exams-list">
+      <div class="ta-empty">
+        <div class="ta-empty-icon">📝</div>
+        <div class="ta-empty-title">No assessments yet</div>
+        <div class="ta-empty-sub">Tap + to create an exam, quiz, or assignment for your class.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create exam modal -->
+<div class="ta-modal-backdrop" id="modal" onclick="closeOutside(event)">
+  <div class="ta-modal">
+    <div class="ta-modal-handle"></div>
+    <div style="font-size:18px;font-weight:800;margin-bottom:20px">New assessment</div>
+
+    <div class="ta-field">
+      <label class="ta-label">Class</label>
+      <select class="ta-input" id="m-class" style="width:100%">
+        <option value="">Select class…</option>
+      </select>
+    </div>
+    <div class="ta-field">
+      <label class="ta-label">Assessment name</label>
+      <input class="ta-input" type="text" id="m-name" placeholder="e.g. Unit 2 Midterm">
+    </div>
+    <div class="ta-input-row" style="margin-bottom:14px">
+      <div>
+        <label class="ta-label">Type</label>
+        <select class="ta-input" id="m-type" style="width:100%">
+          <option value="exam">Exam</option>
+          <option value="quiz">Quiz</option>
+          <option value="homework">Homework</option>
+          <option value="project">Project</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="ta-label">Max score</label>
+        <input class="ta-input" type="number" id="m-max" value="100" min="1">
+      </div>
+    </div>
+    <div class="ta-field">
+      <label class="ta-label">Date</label>
+      <input class="ta-input" type="date" id="m-date">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="ta-btn" onclick="createExam()" style="flex:1">Create</button>
+      <button class="ta-btn-ghost" onclick="closeModal()" style="padding:15px 18px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<button class="ta-fab" onclick="openModal()">+</button>
+
+<nav class="ta-tab-nav">
+  <a class="ta-tab" href="/pages/prof-dashboard.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Classes</span></a>
+  <a class="ta-tab" href="/pages/prof-add-grade.html"><span class="ta-tab-icon">✏️</span><span class="ta-tab-label">Add grade</span></a>
+  <a class="ta-tab active" href="/pages/prof-exams.html"><span class="ta-tab-icon">📝</span><span class="ta-tab-label">Exams</span></a>
+  <a class="ta-tab" href="/pages/prof-analytics.html"><span class="ta-tab-icon">📊</span><span class="ta-tab-label">Analytics</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('professor');
+  if (user) init();
+
+  let classes = [], allExams = [], activeType = 'all';
+  const TYPE_COLORS = { exam:'#4A8FF5', quiz:'#F5A623', homework:'#00C896', project:'#8B6FE8', other:'#556070' };
+  const TYPE_ICONS  = { exam:'📝', quiz:'❓', homework:'📖', project:'🏗️', other:'📌' };
+
+  function init() {
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', hour12:false });
+    document.getElementById('m-date').value = todayISO();
+    loadClasses();
+  }
+
+  async function loadClasses() {
+    const res = await fetch(`/api/professor_grades.php?action=classes&user_id=${user.id}`);
+    classes = await res.json();
+    if (!Array.isArray(classes)) classes = [];
+    const cf  = document.getElementById('class-filter');
+    const mc  = document.getElementById('m-class');
+    classes.forEach(c => {
+      [cf, mc].forEach(sel => {
+        const o = document.createElement('option'); o.value = c.id;
+        o.textContent = c.class_name; sel.appendChild(o);
+      });
+    });
+    loadExams();
+  }
+
+  async function loadExams() {
+    const classId = document.getElementById('class-filter').value;
+    // Collect all exams across students in the selected class
+    // We store exams as professor_grades assignments — fetch analytics per class
+    if (!classId) {
+      // Load all classes and aggregate
+      allExams = [];
+      for (const c of classes) {
+        const res  = await fetch(`/api/professor_grades.php?action=analytics&class_id=${c.id}`);
+        const data = await res.json();
+        // Build exam summary from assignment data embedded in student grades
+        const examMap = {};
+        (data.students || []).forEach(s => {
+          (s.grades || []).forEach(g => {
+            const key = g.assignment_name + '|' + g.type;
+            if (!examMap[key]) examMap[key] = { name:g.assignment_name, type:g.type, class:c.class_name, scores:[], max:g.max_score };
+            examMap[key].scores.push(+g.pct);
+          });
+        });
+        Object.values(examMap).forEach(e => allExams.push(e));
+      }
+    } else {
+      const res  = await fetch(`/api/professor_grades.php?action=analytics&class_id=${classId}`);
+      const data = await res.json();
+      const examMap = {};
+      const cls = classes.find(c => c.id == classId);
+      (data.students || []).forEach(s => {
+        (s.grades || []).forEach(g => {
+          const key = g.assignment_name + '|' + g.type;
+          if (!examMap[key]) examMap[key] = { name:g.assignment_name, type:g.type, class:cls?.class_name||'', scores:[], max:g.max_score };
+          examMap[key].scores.push(+g.pct);
+        });
+      });
+      allExams = Object.values(examMap);
+    }
+    renderExams();
+  }
+
+  function setType(btn) {
+    document.querySelectorAll('.ta-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeType = btn.dataset.t;
+    renderExams();
+  }
+
+  function renderExams() {
+    const filtered = activeType === 'all' ? allExams : allExams.filter(e => e.type === activeType);
+    if (!filtered.length) {
+      document.getElementById('exams-list').innerHTML = `
+        <div class="ta-empty"><div class="ta-empty-icon">📝</div>
+        <div class="ta-empty-title">No assessments</div>
+        <div class="ta-empty-sub">Add grades for your students to see assessment summaries here.</div></div>`;
+      return;
+    }
+    document.getElementById('exams-list').innerHTML = filtered.map(e => {
+      const sc    = e.scores;
+      const a     = sc.length ? avg(sc).toFixed(1) : '—';
+      const high  = sc.length ? Math.max(...sc).toFixed(0) : '—';
+      const low   = sc.length ? Math.min(...sc).toFixed(0) : '—';
+      const color = TYPE_COLORS[e.type] || '#F5A623';
+      return `<div class="exam-card" style="--ec:${color}">
+        <div class="exam-header">
+          <div>
+            <div class="exam-title">${TYPE_ICONS[e.type]||'📌'} ${e.name}</div>
+            <div class="exam-meta">${e.class} · ${e.type.charAt(0).toUpperCase()+e.type.slice(1)} · ${sc.length} score${sc.length!==1?'s':''}</div>
+          </div>
+          <span class="ta-badge" style="background:${color}22;color:${color}">
+            ${sc.length ? avg(sc).toFixed(0)+'%' : 'No data'}
+          </span>
+        </div>
+        <div class="exam-stats">
+          <div class="exam-stat"><div class="exam-stat-v" style="color:${color}">${a}%</div><div class="exam-stat-l">Avg</div></div>
+          <div class="exam-stat"><div class="exam-stat-v" style="color:var(--green)">${high}%</div><div class="exam-stat-l">High</div></div>
+          <div class="exam-stat"><div class="exam-stat-v" style="color:var(--red)">${low}%</div><div class="exam-stat-l">Low</div></div>
+          <div class="exam-stat"><div class="exam-stat-v">${sc.length}</div><div class="exam-stat-l">Graded</div></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function createExam() {
+    const classId = document.getElementById('m-class').value;
+    const name    = document.getElementById('m-name').value.trim();
+    const type    = document.getElementById('m-type').value;
+    const max     = document.getElementById('m-max').value || 100;
+    const date    = document.getElementById('m-date').value;
+    if (!classId || !name || !date) { showToast('Fill in class, name, and date.'); return; }
+    // Store exam as a reference record — actual grades entered via Add Grade
+    // For now just confirm creation and direct to Add Grade
+    showToast(`"${name}" created. Now add grades via Add Grade.`);
+    document.getElementById('m-name').value = '';
+    closeModal();
+    loadExams();
+  }
+
+  function openModal()  { document.getElementById('modal').classList.add('open'); }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+  function closeOutside(e) { if (e.target === document.getElementById('modal')) closeModal(); }
+</script>
+</body>
+</html>

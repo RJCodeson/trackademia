@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Log grade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    .back-btn {
+      display:flex; align-items:center; gap:6px;
+      color: var(--text-3); font-size:14px; font-weight:600;
+      text-decoration:none; padding: 12px var(--page-x);
+      cursor:pointer;
+    }
+    .back-btn:hover { color: var(--amber); }
+
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .type-btn {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .type-btn.active {
+      border-color: var(--amber);
+      background: var(--amber-dim);
+    }
+    .type-btn .tb-icon  { font-size: 20px; margin-bottom: 4px; }
+    .type-btn .tb-label { font-size: 10px; font-weight: 700; color: var(--text-3); }
+    .type-btn.active .tb-label { color: var(--amber); }
+  </style>
+</head>
+<body>
+<div class="ta-screen">
+
+
+  <a class="back-btn" href="/pages/stu-dashboard.html">← Back</a>
+
+  <div class="ta-content">
+    <div style="margin-bottom:6px">
+      <div class="ta-topbar-title">Log a grade</div>
+      <div class="ta-topbar-sub" style="font-size:14px;color:var(--text-3);margin-top:4px">
+        Enter your score just like you got it back.
+      </div>
+    </div>
+
+    <!-- Live preview ring -->
+    <div class="ta-ring-hero" style="margin-top:20px">
+      <div class="ta-ring-row">
+        <div class="ta-ring-wrap">
+          <svg id="preview-ring" viewBox="0 0 110 110"></svg>
+          <div class="ta-ring-center">
+            <div class="ta-ring-val" id="prev-pct">—</div>
+            <div class="ta-ring-unit">Score</div>
+          </div>
+        </div>
+        <div class="ta-ring-meta">
+          <h2 id="prev-title" style="font-size:16px">Fill in below</h2>
+          <p id="prev-course" style="font-size:12px;color:var(--text-3);margin-top:4px">Ring updates as you type.</p>
+          <div style="margin-top:8px">
+            <span class="ta-score b" id="prev-letter">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Type selector -->
+    <div class="ta-section-label" style="margin-top:24px">Assignment type</div>
+    <div class="type-grid">
+      <div class="type-btn active" data-type="exam" onclick="setType(this)">
+        <div class="tb-icon">📝</div><div class="tb-label">Exam</div>
+      </div>
+      <div class="type-btn" data-type="quiz" onclick="setType(this)">
+        <div class="tb-icon">❓</div><div class="tb-label">Quiz</div>
+      </div>
+      <div class="type-btn" data-type="homework" onclick="setType(this)">
+        <div class="tb-icon">📖</div><div class="tb-label">HW</div>
+      </div>
+      <div class="type-btn" data-type="project" onclick="setType(this)">
+        <div class="tb-icon">🏗️</div><div class="tb-label">Project</div>
+      </div>
+      <div class="type-btn" data-type="other" onclick="setType(this)">
+        <div class="tb-icon">📌</div><div class="tb-label">Other</div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="ta-section-label" style="margin-top:24px">Details</div>
+
+    <div class="ta-field">
+      <label class="ta-label">Course name</label>
+      <input class="ta-input" type="text" id="f-course" placeholder="e.g. Calculus I" oninput="updatePreview()">
+    </div>
+
+    <div class="ta-field">
+      <label class="ta-label">Assignment name</label>
+      <input class="ta-input" type="text" id="f-assignment" placeholder="e.g. Midterm Exam" oninput="updatePreview()">
+    </div>
+
+    <div class="ta-input-row" style="margin-bottom:14px">
+      <div>
+        <label class="ta-label">Your score</label>
+        <input class="ta-input" type="number" id="f-score" placeholder="87" min="0" oninput="updatePreview()">
+      </div>
+      <div>
+        <label class="ta-label">Out of</label>
+        <input class="ta-input" type="number" id="f-max" value="100" min="1" oninput="updatePreview()">
+      </div>
+    </div>
+
+    <div class="ta-field">
+      <label class="ta-label">Date</label>
+      <input class="ta-input" type="date" id="f-date">
+    </div>
+
+    <div class="ta-field">
+      <label class="ta-label">Notes (optional)</label>
+      <textarea class="ta-input" id="f-notes" rows="3"
+        placeholder="What went well? What to improve next time?"
+        style="resize:none;font-family:inherit"></textarea>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:4px;padding-bottom:20px">
+      <button class="ta-btn" onclick="saveGrade()" style="flex:1">Save grade</button>
+      <button class="ta-btn-ghost ta-btn-sm" onclick="clearForm()" style="padding:15px 18px">Clear</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('student');
+  if (user) {
+    document.getElementById('f-date').value = todayISO();
+    buildRing(document.getElementById('preview-ring'), 0, '#F5A623');
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: false });
+  }
+
+  let selectedType = 'exam';
+
+  function setType(btn) {
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedType = btn.dataset.type;
+  }
+
+  function updatePreview() {
+    const score  = +document.getElementById('f-score').value;
+    const max    = +document.getElementById('f-max').value || 100;
+    const course = document.getElementById('f-course').value.trim();
+    const assign = document.getElementById('f-assignment').value.trim();
+    const pct    = score ? Math.min((score / max) * 100, 100) : 0;
+
+    document.getElementById('prev-pct').textContent    = score ? pct.toFixed(0) + '%' : '—';
+    document.getElementById('prev-title').textContent  = assign || 'Fill in below';
+    document.getElementById('prev-course').textContent = course || 'Ring updates as you type.';
+
+    const letter = score ? scoreLetter(pct) : '—';
+    const cls    = score ? scoreClass(pct) : 'b';
+    const badge  = document.getElementById('prev-letter');
+    badge.textContent = letter; badge.className = 'ta-score ' + cls;
+
+    const color = !score ? '#F5A623' : pct >= 90 ? '#00C896' : pct >= 70 ? '#F5A623' : '#E8453C';
+    buildRing(document.getElementById('preview-ring'), pct, color);
+  }
+
+  async function saveGrade() {
+    const course  = document.getElementById('f-course').value.trim();
+    const assign  = document.getElementById('f-assignment').value.trim();
+    const score   = document.getElementById('f-score').value;
+    const max     = document.getElementById('f-max').value || 100;
+    const date    = document.getElementById('f-date').value;
+    const notes   = document.getElementById('f-notes').value.trim();
+
+    if (!course || !assign || score === '' || !date) {
+      showToast('Please fill in course, assignment, score, and date.');
+      return;
+    }
+
+    try {
+      const res = await apiPost('/api/student_grades.php', {
+        user_id: user.id, course_name: course, assignment_name: assign,
+        type: selectedType, score: +score, max_score: +max,
+        grade_date: date, notes
+      });
+      if (res.success) {
+        showToast('Grade saved ✓');
+        clearForm();
+      } else {
+        showToast('Error: ' + (res.error || 'Could not save.'));
+      }
+    } catch { showToast('Cannot reach server — is XAMPP running?'); }
+  }
+
+  function clearForm() {
+    ['f-course','f-assignment','f-score','f-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-max').value  = '100';
+    document.getElementById('f-date').value = todayISO();
+    document.getElementById('prev-pct').textContent    = '—';
+    document.getElementById('prev-title').textContent  = 'Fill in below';
+    document.getElementById('prev-course').textContent = 'Ring updates as you type.';
+    document.getElementById('prev-letter').textContent = '—';
+    buildRing(document.getElementById('preview-ring'), 0, '#F5A623');
+  }
+</script>
+</body>
+</html>

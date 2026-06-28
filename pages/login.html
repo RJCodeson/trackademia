@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg); }
+
+    .auth-wrap {
+      width: 100%; max-width: 390px;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      padding: 60px 28px 40px;
+      position: relative;
+    }
+
+    /* Ambient glow behind logo */
+    .auth-glow {
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 260px; height: 260px;
+      background: radial-gradient(circle, rgba(245,166,35,0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .auth-logo {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 48px;
+    }
+    .auth-logo-mark {
+      width: 44px; height: 44px;
+      background: var(--amber);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 900; color: #0D0F14;
+    }
+    .auth-logo-name {
+      font-size: 22px; font-weight: 900; color: var(--text-1);
+      letter-spacing: -.4px;
+    }
+    .auth-logo-name span { color: var(--amber); }
+
+    /* Role cards */
+    .role-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 28px;
+    }
+    .role-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 16px 14px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      text-align: center;
+    }
+    .role-card.active {
+      border-color: var(--amber);
+      background: var(--amber-dim);
+    }
+    .role-card-icon { font-size: 26px; margin-bottom: 8px; }
+    .role-card-title { font-size: 14px; font-weight: 800; color: var(--text-1); margin-bottom: 2px; }
+    .role-card-sub   { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+
+    /* Tabs */
+    .auth-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .auth-tab {
+      flex: 1; padding: 10px; text-align: center;
+      font-size: 14px; font-weight: 700;
+      color: var(--text-4);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    .auth-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+
+    .auth-error {
+      background: var(--red-dim);
+      border: 1px solid rgba(232,69,60,0.2);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--red);
+      margin-bottom: 14px;
+      display: none;
+    }
+    .auth-error.show { display: block; }
+
+    .auth-footer {
+      margin-top: auto;
+      padding-top: 32px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-4);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-glow"></div>
+
+  <div class="auth-logo">
+    <div class="auth-logo-mark">T</div>
+    <div class="auth-logo-name">Track<span>ademia</span></div>
+  </div>
+
+  <!-- Role selection -->
+  <div class="ta-label" style="margin-bottom:10px">I am a…</div>
+  <div class="role-row">
+    <div class="role-card active" id="role-student" onclick="selectRole('student')">
+      <div class="role-card-icon">🎒</div>
+      <div class="role-card-title">Student</div>
+      <div class="role-card-sub">Track my own grades & habits</div>
+    </div>
+    <div class="role-card" id="role-professor" onclick="selectRole('professor')">
+      <div class="role-card-icon">📋</div>
+      <div class="role-card-title">Professor</div>
+      <div class="role-card-sub">Manage classes & student grades</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="auth-tabs">
+    <div class="auth-tab active" onclick="switchTab('login')">Sign in</div>
+    <div class="auth-tab" onclick="switchTab('register')">Create account</div>
+  </div>
+
+  <!-- Login panel -->
+  <div class="auth-panel active" id="panel-login">
+    <div class="auth-error" id="login-err"></div>
+    <div class="ta-field">
+      <label class="ta-label">Email</label>
+      <input class="ta-input" type="email" id="l-email" placeholder="you@university.edu" autocomplete="email">
+    </div>
+    <div class="ta-field">
+      <label class="ta-label">Password</label>
+      <input class="ta-input" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="ta-btn" onclick="doLogin()">Sign in</button>
+  </div>
+
+  <!-- Register panel -->
+  <div class="auth-panel" id="panel-register">
+    <div class="auth-error" id="reg-err"></div>
+    <div class="ta-field">
+      <label class="ta-label">Full name</label>
+      <input class="ta-input" type="text" id="r-name" placeholder="Jane Santos" autocomplete="name">
+    </div>
+    <div class="ta-field">
+      <label class="ta-label">Email</label>
+      <input class="ta-input" type="email" id="r-email" placeholder="you@university.edu" autocomplete="email">
+    </div>
+    <div class="ta-field">
+      <label class="ta-label">Password</label>
+      <input class="ta-input" type="password" id="r-pass" placeholder="At least 8 characters" autocomplete="new-password">
+    </div>
+    <button class="ta-btn" onclick="doRegister()">Create account</button>
+  </div>
+
+  <div class="auth-footer">
+    Your data stays private.<br>Students and professors never share records.
+  </div>
+</div>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="./ta.js"></script>
+<script>
+  // TEMP DEBUG — remove after fixing
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('Login page loaded');
+  console.log('Stored user:', localStorage.getItem('ta_user'));
+});
+
+async function testConnection() {
+  try {
+    const res  = await fetch('/api/auth.php?action=login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test', password: 'test' })
+    });
+    const text = await res.text();
+    console.log('API response:', text);
+    console.log('Status:', res.status);
+  } catch (e) {
+    console.log('FETCH FAILED:', e.message);
+  }
+}
+testConnection();
+  let selectedRole = 'student';
+
+  function selectRole(r) {
+    selectedRole = r;
+    document.getElementById('role-student').classList.toggle('active', r === 'student');
+    document.getElementById('role-professor').classList.toggle('active', r === 'professor');
+  }
+
+  function switchTab(t) {
+    document.querySelectorAll('.auth-tab').forEach((el, i) =>
+      el.classList.toggle('active', (i === 0) === (t === 'login')));
+    document.getElementById('panel-login').classList.toggle('active', t === 'login');
+    document.getElementById('panel-register').classList.toggle('active', t === 'register');
+  }
+
+  function showErr(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg; el.classList.add('show');
+  }
+  function clearErr(id) { document.getElementById(id).classList.remove('show'); }
+
+  async function doLogin() {
+    clearErr('login-err');
+    const email    = document.getElementById('l-email').value.trim();
+    const password = document.getElementById('l-pass').value;
+    if (!email || !password) { showErr('login-err', 'Please fill in all fields.'); return; }
+    try {
+      const res  = await fetch('/api/auth.php?action=login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) { showErr('login-err', data.error || 'Login failed.'); return; }
+      localStorage.setItem('ta_user', JSON.stringify({ id: data.id, name: data.name, role: data.role }));
+      window.location.href = data.role === 'professor' ? '/pages/prof-dashboard.html' : '/pages/stu-dashboard.html';
+    } catch { showErr('login-err', 'Cannot reach server — is XAMPP running?'); }
+  }
+
+  async function doRegister() {
+    clearErr('reg-err');
+    const name     = document.getElementById('r-name').value.trim();
+    const email    = document.getElementById('r-email').value.trim();
+    const password = document.getElementById('r-pass').value;
+    if (!name || !email || !password) { showErr('reg-err', 'Please fill in all fields.'); return; }
+    if (password.length < 8) { showErr('reg-err', 'Password must be at least 8 characters.'); return; }
+    try {
+      const res  = await fetch('/api/auth.php?action=register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, role: selectedRole })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) { showErr('reg-err', data.error || 'Registration failed.'); return; }
+      switchTab('login');
+      document.getElementById('l-email').value = email;
+      showToast('Account created — sign in now');
+    } catch { showErr('reg-err', 'Cannot reach server — is XAMPP running?'); }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    document.getElementById('panel-login').classList.contains('active') ? doLogin() : doRegister();
+  });
+</script>
+</body>
+</html>
