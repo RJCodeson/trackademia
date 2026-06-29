@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Class overview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    .class-chip {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      font-size: 13px; font-weight: 600;
+      color: var(--text-3);
+      white-space: nowrap; cursor: pointer;
+      transition: all .15s; flex-shrink: 0;
+      background: transparent;
+    }
+    .class-chip.active {
+      background: var(--amber); color: #0D0F14;
+      border-color: var(--amber);
+    }
+    .student-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border-2);
+      cursor: pointer;
+    }
+    .student-row:last-child { border-bottom: none; }
+    .student-row:hover { opacity: 0.8; }
+    .student-av {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--card-2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800;
+      color: var(--text-2); flex-shrink: 0;
+    }
+    .student-info { flex: 1; }
+    .student-name { font-size: 14px; font-weight: 600; color: var(--text-1); }
+    .student-sub  { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .student-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  </style>
+</head>
+<body>
+<div class="ta-screen">
+
+  <div class="ta-status">
+    <span id="status-time">9:41</span>
+    <div class="ta-status-icons"><span>●●●</span><span>🔋</span></div>
+  </div>
+
+  <!-- Topbar -->
+  <div style="padding: 8px var(--page-x) 0; display:flex; align-items:center; justify-content:space-between;">
+    <div>
+      <div class="ta-topbar-title">Classes</div>
+      <div style="font-size:13px;color:var(--text-3);margin-top:2px" id="prof-sub">Loading…</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="ta-icon-btn" onclick="openCreateClass()" title="New class">+</button>
+      <div class="ta-avatar" id="prof-av">PR</div>
+    </div>
+  </div>
+
+  <!-- Class horizontal scroller -->
+  <div style="margin-top:16px;margin-bottom:4px;padding-left:var(--page-x)">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-4);margin-bottom:10px">Your classes</div>
+  </div>
+  <div class="ta-hscroll" id="class-chips" style="padding-bottom:12px">
+    <div style="color:var(--text-4);font-size:13px;padding:8px 4px">No classes yet — tap + to create one</div>
+  </div>
+
+  <div class="ta-content">
+
+    <!-- Class ring hero -->
+    <div class="ta-ring-hero" id="class-hero" style="display:none">
+      <div class="ta-ring-row">
+        <div class="ta-ring-wrap">
+          <svg id="class-ring" viewBox="0 0 110 110"></svg>
+          <div class="ta-ring-center">
+            <div class="ta-ring-val" id="class-avg-val">—</div>
+            <div class="ta-ring-unit">Avg</div>
+          </div>
+        </div>
+        <div class="ta-ring-meta">
+          <h2 id="class-hero-name">Select a class</h2>
+          <p id="class-hero-sub" style="font-size:13px;color:var(--text-3);margin-top:4px"></p>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+            <span class="ta-badge info" id="class-high-badge">High —</span>
+            <span class="ta-badge down" id="class-low-badge">Low —</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Class stat strip -->
+    <div class="ta-stat-strip cols-4" id="class-stats" style="display:none;margin-bottom:20px">
+      <div class="ta-stat-tile" style="--accent:#F5A623">
+        <div class="ta-stat-val" id="cs-avg">—</div>
+        <div class="ta-stat-label">Class avg</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#00C896">
+        <div class="ta-stat-val" id="cs-high">—</div>
+        <div class="ta-stat-label">Highest</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#E8453C">
+        <div class="ta-stat-val" id="cs-low">—</div>
+        <div class="ta-stat-label">Lowest</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#4A8FF5">
+        <div class="ta-stat-val" id="cs-students">—</div>
+        <div class="ta-stat-label">Students</div>
+      </div>
+    </div>
+
+    <!-- Grade distribution -->
+    <div id="dist-section" style="display:none">
+      <div class="ta-section-label">Grade distribution</div>
+      <div class="ta-card" style="padding:16px">
+        <div id="dist-bars"></div>
+      </div>
+    </div>
+
+    <!-- Student list -->
+    <div id="students-section" style="display:none">
+      <div class="ta-section-label" style="display:flex;align-items:center;justify-content:space-between">
+        <span>Students</span>
+        <button class="ta-icon-btn" style="width:28px;height:28px;font-size:14px" onclick="openAddStudent()">+</button>
+      </div>
+      <div class="ta-card" id="student-list">
+        <div class="ta-empty" style="padding:24px 0">
+          <div class="ta-empty-icon">👤</div>
+          <div class="ta-empty-title">No students yet</div>
+          <div class="ta-empty-sub">Tap + to add students to this class.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state (no class selected) -->
+    <div id="empty-state">
+      <div class="ta-empty" style="padding:48px 0">
+        <div class="ta-empty-icon">📋</div>
+        <div class="ta-empty-title">No class selected</div>
+        <div class="ta-empty-sub">Create a class above, then start adding students and logging grades.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="ta-fab" onclick="window.location.href='./prof-add-grade.html'">+</button>
+
+<!-- Bottom nav -->
+<nav class="ta-tab-nav">
+  <a class="ta-tab active" href="./prof-dashboard.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Classes</span></a>
+  <a class="ta-tab" href="./prof-add-grade.html"><span class="ta-tab-icon">✏️</span><span class="ta-tab-label">Add grade</span></a>
+  <a class="ta-tab" href="./prof-exams.html"><span class="ta-tab-icon">📝</span><span class="ta-tab-label">Exams</span></a>
+  <a class="ta-tab" href="./prof-analytics.html"><span class="ta-tab-icon">📊</span><span class="ta-tab-label">Analytics</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('professor');
+  if (user) init();
+
+  let classes = [];
+  let currentClass = null;
+
+  function init() {
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: false });
+    document.getElementById('prof-av').textContent  = initials(user.name);
+    document.getElementById('prof-sub').textContent = 'Welcome back, ' + user.name.split(' ')[0];
+    chartDefaults();
+    loadClasses();
+  }
+
+  async function loadClasses() {
+    try {
+      const res = await apiFetch(`/api/professor_grades.php?action=classes&user_id=${user.id}`);
+      classes = await res.json();
+      if (!Array.isArray(classes)) classes = [];
+      renderChips();
+      if (classes.length) selectClass(classes[0]);
+    } catch { }
+  }
+
+  function renderChips() {
+    if (!classes.length) return;
+    document.getElementById('class-chips').innerHTML = classes.map(c => `
+      <button class="class-chip" data-id="${c.id}" onclick="selectClass(${JSON.stringify(c).replace(/"/g,'&quot;')})">
+        ${c.class_name}${c.class_code ? ' · ' + c.class_code : ''}
+      </button>`).join('');
+  }
+
+  async function selectClass(cls) {
+    currentClass = cls;
+    document.querySelectorAll('.class-chip').forEach(b =>
+      b.classList.toggle('active', +b.dataset.id === cls.id));
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('class-hero').style.display  = 'block';
+    document.getElementById('class-stats').style.display = 'grid';
+    document.getElementById('dist-section').style.display    = 'block';
+    document.getElementById('students-section').style.display = 'block';
+
+    try {
+      const res  = await apiFetch(`/api/professor_grades.php?action=analytics&class_id=${cls.id}`);
+      const data = await res.json();
+      renderClassHero(cls, data);
+      renderStudents(data.students || []);
+      renderDist(data.stats);
+    } catch { }
+  }
+
+  function renderClassHero(cls, data) {
+    const s   = data.stats || {};
+    const avg = +(s.avg || 0);
+    buildRing(document.getElementById('class-ring'), avg, avg >= 85 ? '#00C896' : avg >= 70 ? '#F5A623' : '#E8453C');
+    document.getElementById('class-avg-val').textContent  = avg ? avg + '%' : '—';
+    document.getElementById('class-hero-name').textContent = cls.class_name;
+    document.getElementById('class-hero-sub').textContent  =
+      (s.student_count || 0) + ' students · ' + (cls.class_code || 'No code');
+    document.getElementById('class-high-badge').textContent = 'High ' + (s.highest || '—') + '%';
+    document.getElementById('class-low-badge').textContent  = 'Low '  + (s.lowest  || '—') + '%';
+
+    document.getElementById('cs-avg').textContent      = avg ? avg + '%' : '—';
+    document.getElementById('cs-high').textContent     = s.highest ? s.highest + '%' : '—';
+    document.getElementById('cs-low').textContent      = s.lowest  ? s.lowest  + '%' : '—';
+    document.getElementById('cs-students').textContent = s.student_count || 0;
+  }
+
+  function renderDist(s) {
+    if (!s) return;
+    const grades = [
+      { label: 'A  90–100%', val: +(s.grade_a || 0), color: '#00C896' },
+      { label: 'B  80–89%',  val: +(s.grade_b || 0), color: '#4A8FF5' },
+      { label: 'C  70–79%',  val: +(s.grade_c || 0), color: '#F5A623' },
+      { label: 'F  < 70%',   val: +(s.grade_f || 0), color: '#E8453C' },
+    ];
+    const total = grades.reduce((a, b) => a + b.val, 0) || 1;
+    document.getElementById('dist-bars').innerHTML = grades.map(g => `
+      <div class="ta-progress-row">
+        <div class="ta-progress-label" style="font-size:12px;width:90px">${g.label}</div>
+        <div class="ta-progress-bar-wrap">
+          <div class="ta-progress-bar" style="width:${(g.val/total*100).toFixed(0)}%;background:${g.color}"></div>
+        </div>
+        <div class="ta-progress-val" style="color:${g.color}">${g.val}</div>
+      </div>`).join('');
+  }
+
+  function renderStudents(students) {
+    if (!students.length) return;
+    document.getElementById('student-list').innerHTML = students.map(s => {
+      const avg    = s.avg || null;
+      const trend  = getTrend(s.scores || []);
+      const cls    = avg ? scoreClass(+avg) : 'b';
+      return `
+        <div class="student-row" onclick="window.location.href='./prof-student.html?id=${s.id}'">
+          <div class="student-av">${initials(s.student_name)}</div>
+          <div class="student-info">
+            <div class="student-name">${s.student_name}</div>
+            <div class="student-sub">${s.count || 0} grade${s.count !== 1 ? 's' : ''} logged</div>
+          </div>
+          <div class="student-right">
+            ${avg ? `<span class="ta-score ${cls}">${avg}%</span>` : '<span style="color:var(--text-4);font-size:12px">No grades</span>'}
+            <span class="ta-badge ${trend.cls}" style="font-size:10px;padding:2px 7px">${trend.arrow}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function openCreateClass() {
+    const name = prompt('Class name (e.g. Calculus I):');
+    if (!name) return;
+    const code = prompt('Class code (e.g. MATH101) — optional:') || '';
+    createClass(name.trim(), code.trim());
+  }
+
+  async function createClass(name, code) {
+    const res = await apiPost('/api/professor_grades.php?action=create_class', {
+      user_id: user.id, class_name: name, class_code: code
+    });
+    if (res.success) { showToast(name + ' created!'); loadClasses(); }
+    else showToast(res.error || 'Could not create class.');
+  }
+
+  function openAddStudent() {
+    if (!currentClass) { showToast('Select a class first.'); return; }
+    const name = prompt('Student full name:');
+    if (!name) return;
+    addStudent(name.trim());
+  }
+
+  async function addStudent(name) {
+    const res = await apiPost('/api/professor_grades.php?action=add_student', {
+      class_id: currentClass.id, student_name: name
+    });
+    if (res.success) { showToast(name + ' added!'); selectClass(currentClass); }
+    else showToast(res.error || 'Could not add student.');
+  }
+</script>
+</body>
+</html>

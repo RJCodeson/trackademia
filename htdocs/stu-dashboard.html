@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    .quick-add { display:flex; gap:8px; margin-bottom:4px; }
+    .quick-add-btn {
+      flex:1; background:var(--card); border:1px solid var(--border);
+      border-radius:var(--r-md); padding:12px 10px; text-align:center;
+      cursor:pointer; transition:border-color .15s; text-decoration:none; display:block;
+    }
+    .quick-add-btn:hover { border-color:var(--amber); }
+    .quick-add-btn .qa-icon  { font-size:20px; margin-bottom:4px; }
+    .quick-add-btn .qa-label { font-size:11px; font-weight:700; color:var(--text-3); }
+    .habit-row-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border-2); }
+    .habit-row-item:last-child { border-bottom:none; }
+    .habit-icon-wrap { width:36px; height:36px; border-radius:var(--r-sm); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+    .habit-info { flex:1; }
+    .habit-name   { font-size:14px; font-weight:600; color:var(--text-1); }
+    .habit-streak { font-size:11px; color:var(--text-3); margin-top:1px; }
+    .habit-check  { width:28px; height:28px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:14px; transition:all .15s; flex-shrink:0; }
+    .habit-check.done { background:var(--green); border-color:var(--green); }
+  </style>
+</head>
+<body>
+<div class="ta-screen">
+  <div class="ta-greeting">
+    <div class="ta-greeting-name" id="greet-name">Good morning 👋</div>
+    <div class="ta-greeting-sub" id="greet-date"></div>
+  </div>
+
+  <div class="ta-content">
+    <div class="ta-section-label" style="margin-top:20px">Overall performance</div>
+    <div class="ta-ring-hero">
+      <div class="ta-ring-row">
+        <div class="ta-ring-wrap">
+          <svg id="gpa-ring" viewBox="0 0 110 110"></svg>
+          <div class="ta-ring-center">
+            <div class="ta-ring-val" id="ring-gpa">—</div>
+            <div class="ta-ring-unit">GPA</div>
+          </div>
+        </div>
+        <div class="ta-ring-meta">
+          <h2 id="ring-headline">Loading…</h2>
+          <p id="ring-sub"></p>
+          <span class="ta-badge flat" id="ring-trend">→ Loading</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ta-stat-strip cols-4" style="margin-bottom:20px">
+      <div class="ta-stat-tile" style="--accent:#F5A623"><div class="ta-stat-val" id="s-avg">—</div><div class="ta-stat-label">Avg</div></div>
+      <div class="ta-stat-tile" style="--accent:#00C896"><div class="ta-stat-val" id="s-high">—</div><div class="ta-stat-label">Best</div></div>
+      <div class="ta-stat-tile" style="--accent:#E8453C"><div class="ta-stat-val" id="s-low">—</div><div class="ta-stat-label">Low</div></div>
+      <div class="ta-stat-tile" style="--accent:#4A8FF5"><div class="ta-stat-val" id="s-count">—</div><div class="ta-stat-label">Grades</div></div>
+    </div>
+
+    <div class="ta-section-label">Quick add</div>
+    <div class="quick-add" style="margin-bottom:20px">
+      <a class="quick-add-btn" href="./stu-add-grade.html"><div class="qa-icon">📝</div><div class="qa-label">Grade</div></a>
+      <a class="quick-add-btn" href="./stu-habits.html"><div class="qa-icon">📚</div><div class="qa-label">Study log</div></a>
+      <a class="quick-add-btn" href="./stu-progress.html"><div class="qa-icon">📈</div><div class="qa-label">Progress</div></a>
+    </div>
+
+    <div class="ta-section-label">Score trend</div>
+    <div class="ta-card" style="padding:16px 16px 10px">
+      <div class="ta-chart-wrap"><canvas id="trend-chart"></canvas></div>
+    </div>
+
+    <div class="ta-section-label">Today's habits</div>
+    <div class="ta-card" id="habits-today"></div>
+
+    <div class="ta-section-label">Recent grades</div>
+    <div class="ta-card" id="recent-grades"></div>
+  </div>
+</div>
+
+<button class="ta-fab" onclick="window.location.href='./stu-add-grade.html'">+</button>
+
+<nav class="ta-tab-nav">
+  <a class="ta-tab active" href="./stu-dashboard.html"><span class="ta-tab-icon">⬡</span><span class="ta-tab-label">Home</span></a>
+  <a class="ta-tab" href="./stu-grades.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Grades</span></a>
+  <a class="ta-tab" href="./stu-habits.html"><span class="ta-tab-icon">📚</span><span class="ta-tab-label">Habits</span></a>
+  <a class="ta-tab" href="./stu-progress.html"><span class="ta-tab-icon">📈</span><span class="ta-tab-label">Progress</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('student');
+  if (!user) throw new Error('Not logged in');
+
+  let trendChart = null;
+
+  function init() {
+    const now   = new Date();
+    const hour  = now.getHours();
+    const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greet-name').textContent = greet + ', ' + user.name.split(' ')[0] + ' 👋';
+    document.getElementById('greet-date').textContent =
+      now.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+    chartDefaults();
+    buildRing(document.getElementById('gpa-ring'), 0, '#F5A623');
+    loadGrades();
+    loadHabits();
+  }
+
+  function loadGrades() {
+    const grades = demoAPI.getGrades(user.id);
+    if (!grades.length) {
+      document.getElementById('ring-headline').textContent = 'No grades yet';
+      document.getElementById('ring-sub').textContent      = 'Tap + to log your first grade.';
+      document.getElementById('recent-grades').innerHTML   =
+        '<div class="ta-empty"><div class="ta-empty-icon">📋</div><div class="ta-empty-title">No grades yet</div><div class="ta-empty-sub">Tap + to log your first grade.</div></div>';
+      return;
+    }
+    const pcts = grades.map(g => +g.pct);
+    const a    = avg(pcts);
+    const gpa  = Math.min(a / 25, 4).toFixed(2);
+    const trend = getTrend(pcts);
+
+    buildRing(document.getElementById('gpa-ring'), a, '#F5A623');
+    document.getElementById('ring-gpa').textContent      = gpa;
+    document.getElementById('ring-headline').textContent = pcts.length + ' grades logged';
+    document.getElementById('ring-sub').textContent      = 'Average ' + a.toFixed(1) + '% across all courses.';
+    const badge = document.getElementById('ring-trend');
+    badge.textContent = trend.arrow + ' ' + trend.label;
+    badge.className   = 'ta-badge ' + trend.cls;
+
+    document.getElementById('s-avg').textContent   = a.toFixed(0) + '%';
+    document.getElementById('s-high').textContent  = Math.max(...pcts) + '%';
+    document.getElementById('s-low').textContent   = Math.min(...pcts) + '%';
+    document.getElementById('s-count').textContent = pcts.length;
+
+    const ctx = document.getElementById('trend-chart').getContext('2d');
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(ctx, lineChartConfig(
+      grades.map(g => g.assignment_name.length > 10 ? g.assignment_name.slice(0,9)+'…' : g.assignment_name),
+      pcts
+    ));
+
+    const recent = [...grades].reverse().slice(0, 4);
+    document.getElementById('recent-grades').innerHTML = recent.map(g => `
+      <div class="ta-row">
+        <div class="ta-row-icon" style="background:var(--amber-dim)">
+          ${g.type==='exam'?'📝':g.type==='quiz'?'❓':g.type==='project'?'🏗️':'📖'}
+        </div>
+        <div class="ta-row-body">
+          <div class="ta-row-title">${g.assignment_name}</div>
+          <div class="ta-row-sub">${g.course_name} · ${formatDate(g.grade_date)}</div>
+        </div>
+        <div class="ta-row-right">
+          <span class="ta-score ${scoreClass(+g.pct)}">${(+g.pct).toFixed(0)}%</span>
+        </div>
+      </div>`).join('');
+  }
+
+  function loadHabits() {
+    const habits = demoAPI.getTodayHabits();
+    if (!habits.length) {
+      document.getElementById('habits-today').innerHTML =
+        '<div class="ta-empty"><div class="ta-empty-icon">📚</div><div class="ta-empty-title">No habits yet</div><div class="ta-empty-sub">Add study habits to track what helps your grades.</div></div>';
+      return;
+    }
+    document.getElementById('habits-today').innerHTML = habits.map(h => `
+      <div class="habit-row-item">
+        <div class="habit-icon-wrap" style="background:var(--amber-dim)">${h.icon||'📚'}</div>
+        <div class="habit-info">
+          <div class="habit-name">${h.name}</div>
+          <div class="habit-streak">${h.streak||0} day streak</div>
+        </div>
+        <div class="habit-check ${h.done_today?'done':''}" onclick="toggleHabit(${h.id},this)">
+          ${h.done_today?'✓':''}
+        </div>
+      </div>`).join('');
+  }
+
+  function toggleHabit(id, el) {
+    const wasDone = el.classList.contains('done');
+    el.classList.toggle('done', !wasDone);
+    el.textContent = !wasDone ? '✓' : '';
+    demoAPI.toggleHabit(id, !wasDone);
+  }
+
+  init();
+</script>
+</body>
+</html>

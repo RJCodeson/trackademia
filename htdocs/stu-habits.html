@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Study habits</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    .habit-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 16px;
+      margin-bottom: 10px;
+    }
+    .habit-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    }
+    .habit-icon-lg {
+      width: 44px; height: 44px;
+      border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .habit-title { font-size: 15px; font-weight: 700; color: var(--text-1); }
+    .habit-meta  { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .habit-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border-2);
+    }
+    .effectiveness-bar {
+      flex: 1; height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px; margin: 0 12px;
+      overflow: hidden;
+    }
+    .effectiveness-fill { height: 4px; border-radius: 2px; }
+
+    /* Add habit modal */
+    .ta-modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 300;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .ta-modal-backdrop.open { display: flex; }
+    .ta-modal {
+      background: var(--surface);
+      border-radius: var(--r-xl) var(--r-xl) 0 0;
+      padding: 24px 24px 40px;
+      width: 100%; max-width: 430px;
+      border-top: 1px solid var(--border);
+    }
+    .ta-modal-handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .ta-modal-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+
+    .icon-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      gap: 8px; margin-bottom: 16px;
+    }
+    .icon-opt {
+      aspect-ratio: 1; border-radius: var(--r-sm);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; cursor: pointer; transition: all .15s;
+    }
+    .icon-opt.active { border-color: var(--amber); background: var(--amber-dim); }
+  </style>
+</head>
+<body>
+<div class="ta-screen">
+
+  <div class="ta-status">
+    <span id="status-time">9:41</span>
+    <div class="ta-status-icons"><span>●●●</span><span>🔋</span></div>
+  </div>
+
+  <div class="ta-content" style="padding-top:8px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="ta-topbar-title">Habits</div>
+      <button class="ta-icon-btn" onclick="openModal()">+</button>
+    </div>
+    <div style="font-size:14px;color:var(--text-3);margin-bottom:20px">
+      Track what you do — see what actually works.
+    </div>
+
+    <!-- Insight strip -->
+    <div class="ta-insight" style="--accent-color:#00C896;margin-bottom:4px" id="insight-block">
+      <div class="ta-insight-label">📊 Habit insight</div>
+      <div class="ta-insight-text">Log habits and grades for a few days to see which study methods improve your scores.</div>
+    </div>
+
+    <!-- Stat strip -->
+    <div class="ta-stat-strip cols-3" style="margin:16px 0">
+      <div class="ta-stat-tile" style="--accent:#F5A623">
+        <div class="ta-stat-val" id="h-total">0</div>
+        <div class="ta-stat-label">Habits</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#00C896">
+        <div class="ta-stat-val" id="h-streak">0</div>
+        <div class="ta-stat-label">Best streak</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#4A8FF5">
+        <div class="ta-stat-val" id="h-today">0</div>
+        <div class="ta-stat-label">Done today</div>
+      </div>
+    </div>
+
+    <!-- Habit list -->
+    <div class="ta-section-label">Your habits</div>
+    <div id="habits-list">
+      <div class="ta-empty" style="padding:32px 0">
+        <div class="ta-empty-icon">📚</div>
+        <div class="ta-empty-title">No habits yet</div>
+        <div class="ta-empty-sub">Tap the + button to add your first study habit — like flashcards, reading, or practice problems.</div>
+      </div>
+    </div>
+
+    <!-- How effectiveness is calculated -->
+    <div class="ta-section-label" style="margin-top:24px">How effectiveness works</div>
+    <div class="ta-card" style="padding:16px">
+      <div style="font-size:13px;color:var(--text-2);line-height:1.7">
+        Trackademia compares your average grade on days you logged a habit vs. days you didn't.
+        A habit with a <span style="color:var(--green);font-weight:700">high effectiveness score</span>
+        means you tend to score better on days you do it.
+        Log consistently for at least 7 days for reliable data.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Add habit modal -->
+<div class="ta-modal-backdrop" id="modal-backdrop" onclick="closeModalOutside(event)">
+  <div class="ta-modal" id="modal-box">
+    <div class="ta-modal-handle"></div>
+    <div class="ta-modal-title">Add a study habit</div>
+
+    <div class="ta-field">
+      <label class="ta-label">Habit name</label>
+      <input class="ta-input" type="text" id="h-name" placeholder="e.g. Flashcard review">
+    </div>
+
+    <div class="ta-field">
+      <label class="ta-label">Pick an icon</label>
+      <div class="icon-grid">
+        <div class="icon-opt active" data-icon="📚" onclick="setIcon(this)">📚</div>
+        <div class="icon-opt" data-icon="✍️" onclick="setIcon(this)">✍️</div>
+        <div class="icon-opt" data-icon="🎧" onclick="setIcon(this)">🎧</div>
+        <div class="icon-opt" data-icon="💡" onclick="setIcon(this)">💡</div>
+        <div class="icon-opt" data-icon="🧠" onclick="setIcon(this)">🧠</div>
+        <div class="icon-opt" data-icon="📖" onclick="setIcon(this)">📖</div>
+        <div class="icon-opt" data-icon="🗂️" onclick="setIcon(this)">🗂️</div>
+        <div class="icon-opt" data-icon="⏱️" onclick="setIcon(this)">⏱️</div>
+        <div class="icon-opt" data-icon="🎯" onclick="setIcon(this)">🎯</div>
+        <div class="icon-opt" data-icon="📐" onclick="setIcon(this)">📐</div>
+        <div class="icon-opt" data-icon="🗒️" onclick="setIcon(this)">🗒️</div>
+        <div class="icon-opt" data-icon="🤝" onclick="setIcon(this)">🤝</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button class="ta-btn" onclick="saveHabit()" style="flex:1">Add habit</button>
+      <button class="ta-btn-ghost" onclick="closeModal()" style="padding:15px 18px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom nav -->
+<nav class="ta-tab-nav">
+  <a class="ta-tab" href="./stu-dashboard.html"><span class="ta-tab-icon">⬡</span><span class="ta-tab-label">Home</span></a>
+  <a class="ta-tab" href="./stu-grades.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Grades</span></a>
+  <a class="ta-tab active" href="./stu-habits.html"><span class="ta-tab-icon">📚</span><span class="ta-tab-label">Habits</span></a>
+  <a class="ta-tab" href="./stu-progress.html"><span class="ta-tab-icon">📈</span><span class="ta-tab-label">Progress</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('student');
+  if (user) init();
+
+  let habits = [];
+  let selectedIcon = '📚';
+
+  function init() {
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: false });
+    loadHabits();
+  }
+
+  async function loadHabits() {
+    try {
+      const res = await apiFetch(`/api/student_habits.php?action=list&user_id=${user.id}`);
+      habits = await res.json();
+      if (!Array.isArray(habits)) habits = [];
+      renderHabits();
+    } catch { habits = []; renderHabits(); }
+  }
+
+  function renderHabits() {
+    document.getElementById('h-total').textContent  = habits.length;
+    const doneToday = habits.filter(h => h.done_today).length;
+    const bestStreak = habits.reduce((m, h) => Math.max(m, h.streak || 0), 0);
+    document.getElementById('h-today').textContent  = doneToday;
+    document.getElementById('h-streak').textContent = bestStreak;
+
+    if (!habits.length) return;
+
+    const COLORS = ['#F5A623','#00C896','#4A8FF5','#8B6FE8','#E8453C'];
+    document.getElementById('habits-list').innerHTML = habits.map((h, i) => {
+      const eff   = h.effectiveness ?? 0;
+      const color = eff >= 70 ? '#00C896' : eff >= 40 ? '#F5A623' : '#E8453C';
+      return `
+        <div class="habit-card">
+          <div class="habit-header">
+            <div class="habit-icon-lg" style="background:${COLORS[i%COLORS.length]}22">
+              ${h.icon || '📚'}
+            </div>
+            <div style="flex:1">
+              <div class="habit-title">${h.name}</div>
+              <div class="habit-meta">${h.streak || 0} day streak · logged ${h.log_count || 0}×</div>
+            </div>
+            <div class="habit-check ${h.done_today ? 'done' : ''}"
+                 onclick="toggleHabit(${h.id}, this)" style="width:32px;height:32px">
+              ${h.done_today ? '✓' : ''}
+            </div>
+          </div>
+          <div class="ta-habit-grid" id="dots-${h.id}">
+            ${(h.last_7 || Array(7).fill(0)).map(d =>
+              `<div class="ta-habit-dot ${d ? 'done' : ''}"></div>`
+            ).join('')}
+          </div>
+          <div class="habit-footer">
+            <span style="font-size:12px;color:var(--text-3)">Effectiveness</span>
+            <div class="effectiveness-bar">
+              <div class="effectiveness-fill" style="width:${eff}%;background:${color}"></div>
+            </div>
+            <span style="font-size:13px;font-weight:700;color:${color}">${eff}%</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function toggleHabit(id, el) {
+    const wasDone = el.classList.contains('done');
+    el.classList.toggle('done', !wasDone);
+    el.textContent = !wasDone ? '✓' : '';
+    await apiPost('/api/student_habits.php?action=toggle', {
+      habit_id: id, user_id: user.id, done: !wasDone
+    });
+    loadHabits();
+  }
+
+  function setIcon(btn) {
+    document.querySelectorAll('.icon-opt').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedIcon = btn.dataset.icon;
+  }
+
+  async function saveHabit() {
+    const name = document.getElementById('h-name').value.trim();
+    if (!name) { showToast('Give your habit a name.'); return; }
+    try {
+      const res = await apiPost('/api/student_habits.php?action=create', {
+        user_id: user.id, name, icon: selectedIcon
+      });
+      if (res.success) {
+        showToast(name + ' added!');
+        document.getElementById('h-name').value = '';
+        closeModal();
+        loadHabits();
+      } else {
+        showToast(res.error || 'Could not save habit.');
+      }
+    } catch { showToast('Cannot reach server.'); }
+  }
+
+  function openModal()  { document.getElementById('modal-backdrop').classList.add('open'); }
+  function closeModal() { document.getElementById('modal-backdrop').classList.remove('open'); }
+  function closeModalOutside(e) {
+    if (e.target === document.getElementById('modal-backdrop')) closeModal();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Progress</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+</head>
+<body>
+<div class="ta-screen">
+  <div class="ta-status">
+    <span id="status-time">9:41</span>
+    <div class="ta-status-icons"><span>●●●</span><span>🔋</span></div>
+  </div>
+
+  <div class="ta-content" style="padding-top:8px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="ta-topbar-title">Progress</div>
+      <select class="ta-input" id="time-filter" onchange="applyFilter()"
+        style="width:auto;padding:8px 12px;font-size:13px">
+        <option value="all">All time</option>
+        <option value="10">Last 10</option>
+        <option value="5">Last 5</option>
+      </select>
+    </div>
+    <div style="font-size:14px;color:var(--text-3);margin-bottom:20px">
+      See what's working and what needs attention.
+    </div>
+
+    <!-- Hero ring -->
+    <div class="ta-ring-hero">
+      <div class="ta-ring-row">
+        <div class="ta-ring-wrap">
+          <svg id="perf-ring" viewBox="0 0 110 110"></svg>
+          <div class="ta-ring-center">
+            <div class="ta-ring-val" id="ring-avg">—</div>
+            <div class="ta-ring-unit">Avg</div>
+          </div>
+        </div>
+        <div class="ta-ring-meta">
+          <h2 id="ring-head">Overall performance</h2>
+          <p id="ring-sub" style="font-size:13px;color:var(--text-3);margin-top:4px;line-height:1.5">
+            Log grades to see your trend.
+          </p>
+          <span class="ta-badge flat" id="ring-badge">→ No data</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="ta-stat-strip cols-4" style="margin:12px 0 20px">
+      <div class="ta-stat-tile" style="--accent:#F5A623">
+        <div class="ta-stat-val" id="s-avg">—</div>
+        <div class="ta-stat-label">Avg</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#8B6FE8">
+        <div class="ta-stat-val" id="s-trend">—</div>
+        <div class="ta-stat-label">Trend</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#F5A623">
+        <div class="ta-stat-val" id="s-consistency">—</div>
+        <div class="ta-stat-label">Consistency</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#E8453C">
+        <div class="ta-stat-val" id="s-risk">—</div>
+        <div class="ta-stat-label">Risk</div>
+      </div>
+    </div>
+
+    <!-- Trend chart -->
+    <div class="ta-section-label">Score over time</div>
+    <div class="ta-card" style="padding:16px 16px 10px;margin-bottom:12px">
+      <div class="ta-chart-wrap">
+        <canvas id="trend-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Rolling average chart -->
+    <div class="ta-section-label">3-grade rolling average</div>
+    <div class="ta-card" style="padding:16px 16px 10px;margin-bottom:12px">
+      <div class="ta-chart-wrap">
+        <canvas id="rolling-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Per-course bars -->
+    <div class="ta-section-label">By course</div>
+    <div class="ta-card" id="course-bars" style="margin-bottom:12px">
+      <div style="color:var(--text-4);font-size:13px;padding:8px 0">No course data yet.</div>
+    </div>
+
+    <!-- Insights -->
+    <div class="ta-section-label">Insights</div>
+    <div id="insights-wrap">
+      <div style="color:var(--text-4);font-size:13px;padding:8px 0">Log more grades to unlock insights.</div>
+    </div>
+
+  </div>
+</div>
+
+<nav class="ta-tab-nav">
+  <a class="ta-tab" href="./stu-dashboard.html"><span class="ta-tab-icon">⬡</span><span class="ta-tab-label">Home</span></a>
+  <a class="ta-tab" href="./stu-grades.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Grades</span></a>
+  <a class="ta-tab" href="./stu-habits.html"><span class="ta-tab-icon">📚</span><span class="ta-tab-label">Habits</span></a>
+  <a class="ta-tab active" href="./stu-progress.html"><span class="ta-tab-icon">📈</span><span class="ta-tab-label">Progress</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('student');
+  if (user) init();
+  let allGrades = [], tChart = null, rChart = null;
+
+  function init() {
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', hour12:false });
+    chartDefaults();
+    loadData();
+  }
+
+  async function loadData() {
+    try {
+      const res = await apiFetch(`/api/student_grades.php?user_id=${user.id}`);
+      allGrades = await res.json();
+      if (!Array.isArray(allGrades)) allGrades = [];
+      applyFilter();
+    } catch { showToast('Cannot reach server.'); }
+  }
+
+  function applyFilter() {
+    const val    = document.getElementById('time-filter').value;
+    const grades = val === 'all' ? allGrades : allGrades.slice(-+val);
+    render(grades);
+  }
+
+  function render(grades) {
+    if (!grades.length) return;
+    const pcts = grades.map(g => +g.pct);
+    const a    = avg(pcts);
+    const trend = getTrend(pcts);
+    const variance = pcts.reduce((s, v) => s + Math.pow(v - a, 2), 0) / pcts.length;
+    const consistency = variance < 50 ? 'High' : variance < 150 ? 'Moderate' : 'Low';
+    const risk = a < 75 ? 'High' : a < 85 ? 'Moderate' : 'Low';
+    const riskColor = a < 75 ? 'var(--red)' : a < 85 ? 'var(--amber)' : 'var(--green)';
+    const consColor = variance < 50 ? 'var(--green)' : variance < 150 ? 'var(--amber)' : 'var(--red)';
+
+    buildRing(document.getElementById('perf-ring'), a,
+      a >= 85 ? '#00C896' : a >= 70 ? '#F5A623' : '#E8453C');
+    document.getElementById('ring-avg').textContent = a.toFixed(0) + '%';
+    document.getElementById('ring-head').textContent = grades.length + ' grades tracked';
+    document.getElementById('ring-sub').textContent  = 'Average ' + a.toFixed(1) + '% · ' + consistency + ' consistency';
+    const badge = document.getElementById('ring-badge');
+    badge.textContent = trend.arrow + ' ' + trend.label;
+    badge.className   = 'ta-badge ' + trend.cls;
+
+    document.getElementById('s-avg').textContent         = a.toFixed(0) + '%';
+    document.getElementById('s-trend').textContent       = trend.arrow;
+    document.getElementById('s-trend').style.fontSize    = '20px';
+    document.getElementById('s-consistency').textContent = consistency.slice(0,3);
+    document.getElementById('s-consistency').style.color = consColor;
+    document.getElementById('s-risk').textContent        = risk.slice(0,3);
+    document.getElementById('s-risk').style.color        = riskColor;
+
+    // Trend chart
+    const labels = grades.map(g =>
+      g.assignment_name.length > 8 ? g.assignment_name.slice(0,7)+'…' : g.assignment_name);
+    const ctx1 = document.getElementById('trend-chart').getContext('2d');
+    if (tChart) tChart.destroy();
+    tChart = new Chart(ctx1, lineChartConfig(labels, pcts));
+
+    // Rolling average
+    const rolling = pcts.map((_, i) => {
+      const sl = pcts.slice(Math.max(0, i-2), i+1);
+      return +(sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1);
+    });
+    const ctx2 = document.getElementById('rolling-chart').getContext('2d');
+    if (rChart) rChart.destroy();
+    rChart = new Chart(ctx2, {
+      type: 'line',
+      data: {
+        labels: pcts.map((_,i) => '#'+(i+1)),
+        datasets: [
+          { label: 'Actual', data: pcts, borderColor:'rgba(245,166,35,0.3)',
+            tension:0.3, fill:false, pointRadius:2, borderDash:[4,4] },
+          { label: '3-avg',  data: rolling, borderColor:'#8B6FE8',
+            backgroundColor:'rgba(139,111,232,0.06)',
+            tension:0.4, fill:true, pointRadius:4, pointBackgroundColor:'#8B6FE8' }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ labels:{ color:'#556070', font:{size:10}, boxWidth:10 } } },
+        scales:{
+          y:{ min:0, max:100, ticks:{callback:v=>v+'%',color:'#556070',font:{size:10}},
+              grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false} },
+          x:{ ticks:{color:'#556070',font:{size:10}}, grid:{display:false}, border:{display:false} }
+        }
+      }
+    });
+
+    // Course bars
+    const courseMap = {};
+    grades.forEach(g => {
+      if (!courseMap[g.course_name]) courseMap[g.course_name] = [];
+      courseMap[g.course_name].push(+g.pct);
+    });
+    const COLORS = ['#F5A623','#00C896','#4A8FF5','#8B6FE8','#E8453C'];
+    document.getElementById('course-bars').innerHTML =
+      Object.entries(courseMap).map(([name, pcts], i) => {
+        const a = avg(pcts);
+        const t = getTrend(pcts);
+        const c = COLORS[i % COLORS.length];
+        return `<div class="ta-progress-row">
+          <div class="ta-progress-label" style="font-size:12px;width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</div>
+          <div class="ta-progress-bar-wrap"><div class="ta-progress-bar" style="width:${a.toFixed(0)}%;background:${c}"></div></div>
+          <div class="ta-progress-val" style="color:${c}">${a.toFixed(0)}%</div>
+          <span class="ta-badge ${t.cls}" style="font-size:10px;padding:2px 7px;margin-left:6px">${t.arrow}</span>
+        </div>`;
+      }).join('') || '<div style="color:var(--text-4);font-size:13px;padding:4px 0">No data.</div>';
+
+    // Insights
+    const ins = [];
+    ins.push({ color: a>=85?'var(--green)':a>=70?'var(--amber)':'var(--red)',
+      label: 'Performance',
+      text: a>=85 ? `Strong average of ${a.toFixed(1)}%. Keep it up.`
+          : a>=70 ? `Average of ${a.toFixed(1)}%. Room to push higher — aim for 85%+.`
+          :         `Average of ${a.toFixed(1)}% is below the safe zone. Consider reaching out for support.`
+    });
+    ins.push({ color: trend.cls==='up'?'var(--green)':trend.cls==='down'?'var(--red)':'var(--amber)',
+      label: 'Trajectory',
+      text: trend.label==='Improving' ? 'Grades are trending up. Whatever you\'re doing is working.'
+          : trend.label==='Declining'  ? 'Scores are slipping. Review recent assignments to find the drop-off.'
+          :                              'Performance is steady. Look for opportunities to push above your average.'
+    });
+    ins.push({ color: consColor, label: 'Consistency',
+      text: consistency==='High'     ? 'Very consistent across assignments — reliable preparation.'
+          : consistency==='Moderate' ? 'Some variation between assignments. Identify what changes on your stronger days.'
+          :                            'High score variance. Focus on consistency — aim for steady performance each time.'
+    });
+    if (risk !== 'Low') ins.push({ color: riskColor,
+      label: risk === 'High' ? '⚠ Action needed' : '⚠ Watch closely',
+      text: risk === 'High'
+        ? 'Current average puts you at academic risk. Talk to your professor and review grade requirements.'
+        : 'Moderate risk zone. Strong performance on upcoming high-weight work can protect your average.'
+    });
+
+    document.getElementById('insights-wrap').innerHTML = ins.map(i => `
+      <div class="ta-insight" style="--accent-color:${i.color}">
+        <div class="ta-insight-label">${i.label}</div>
+        <div class="ta-insight-text">${i.text}</div>
+      </div>`).join('');
+  }
+</script>
+</body>
+</html>

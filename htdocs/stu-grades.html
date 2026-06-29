@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — All grades</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+  <style>
+    .search-wrap {
+      position: relative; margin-bottom: 12px;
+    }
+    .search-input {
+      width: 100%; background: var(--card);
+      border: 1px solid var(--border); color: var(--text-1);
+      padding: 12px 14px 12px 40px;
+      border-radius: var(--r-md); font-size: 14px;
+      font-family: var(--font); outline: none;
+      transition: border-color .15s;
+    }
+    .search-input:focus { border-color: var(--amber); }
+    .search-input::placeholder { color: var(--text-4); }
+    .search-icon {
+      position: absolute; left: 13px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px; color: var(--text-4);
+    }
+    .grade-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 0; border-bottom: 1px solid var(--border-2);
+      position: relative;
+    }
+    .grade-item:last-child { border-bottom: none; }
+    .grade-type-icon {
+      width: 40px; height: 40px; border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .grade-body { flex: 1; min-width: 0; }
+    .grade-name { font-size: 14px; font-weight: 600; color: var(--text-1);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .grade-course { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .grade-right { text-align: right; flex-shrink: 0; }
+    .grade-pct { font-size: 15px; font-weight: 800; }
+    .grade-date { font-size: 11px; color: var(--text-4); margin-top: 3px; }
+    .delete-btn {
+      background: none; border: none; color: var(--text-4);
+      font-size: 16px; cursor: pointer; padding: 4px;
+      transition: color .15s;
+    }
+    .delete-btn:hover { color: var(--red); }
+  </style>
+</head>
+<body>
+<div class="ta-screen">
+  <div class="ta-status">
+    <span id="status-time">9:41</span>
+    <div class="ta-status-icons"><span>●●●</span><span>🔋</span></div>
+  </div>
+
+  <div class="ta-content" style="padding-top:8px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="ta-topbar-title">All grades</div>
+      <span style="font-size:13px;color:var(--text-3)" id="grade-count"></span>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" type="text" id="search" placeholder="Search courses or assignments…" oninput="applyFilters()">
+    </div>
+
+    <!-- Type filter pills -->
+    <div class="ta-hscroll" style="margin-bottom:16px">
+      <button class="ta-pill active" data-type="all" onclick="setType(this)">All</button>
+      <button class="ta-pill" data-type="exam" onclick="setType(this)">📝 Exams</button>
+      <button class="ta-pill" data-type="quiz" onclick="setType(this)">❓ Quizzes</button>
+      <button class="ta-pill" data-type="homework" onclick="setType(this)">📖 Homework</button>
+      <button class="ta-pill" data-type="project" onclick="setType(this)">🏗️ Projects</button>
+    </div>
+
+    <!-- Summary strip -->
+    <div class="ta-stat-strip cols-3" style="margin-bottom:20px">
+      <div class="ta-stat-tile" style="--accent:#F5A623">
+        <div class="ta-stat-val" id="f-avg">—</div>
+        <div class="ta-stat-label">Average</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#00C896">
+        <div class="ta-stat-val" id="f-high">—</div>
+        <div class="ta-stat-label">Best</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#E8453C">
+        <div class="ta-stat-val" id="f-low">—</div>
+        <div class="ta-stat-label">Lowest</div>
+      </div>
+    </div>
+
+    <!-- Grade list -->
+    <div class="ta-card" id="grade-list">
+      <div class="ta-empty">
+        <div class="ta-empty-icon">📋</div>
+        <div class="ta-empty-title">No grades yet</div>
+        <div class="ta-empty-sub">Tap + to log your first grade.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="ta-fab" onclick="window.location.href='./stu-add-grade.html'">+</button>
+
+<nav class="ta-tab-nav">
+  <a class="ta-tab" href="./stu-dashboard.html"><span class="ta-tab-icon">⬡</span><span class="ta-tab-label">Home</span></a>
+  <a class="ta-tab active" href="./stu-grades.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Grades</span></a>
+  <a class="ta-tab" href="./stu-habits.html"><span class="ta-tab-icon">📚</span><span class="ta-tab-label">Habits</span></a>
+  <a class="ta-tab" href="./stu-progress.html"><span class="ta-tab-icon">📈</span><span class="ta-tab-label">Progress</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('student');
+  if (user) init();
+
+  let allGrades = [];
+  let activeType = 'all';
+
+  function init() {
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', hour12:false });
+    loadGrades();
+  }
+
+  async function loadGrades() {
+    try {
+      allGrades = await apiFetch(`/api/student_grades.php?user_id=${user.id}`);
+      if (!Array.isArray(allGrades)) allGrades = [];
+      if (!Array.isArray(allGrades)) allGrades = [];
+      applyFilters();
+    } catch { showToast('Cannot reach server.'); }
+  }
+
+  function setType(btn) {
+    document.querySelectorAll('.ta-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeType = btn.dataset.type;
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = document.getElementById('search').value.toLowerCase();
+    let filtered = allGrades.filter(g => {
+      const matchType   = activeType === 'all' || g.type === activeType;
+      const matchSearch = !q ||
+        g.assignment_name.toLowerCase().includes(q) ||
+        g.course_name.toLowerCase().includes(q);
+      return matchType && matchSearch;
+    });
+    filtered = [...filtered].reverse();
+    renderList(filtered);
+    renderSummary(filtered);
+    document.getElementById('grade-count').textContent = filtered.length + ' grade' + (filtered.length !== 1 ? 's' : '');
+  }
+
+  function renderSummary(grades) {
+    if (!grades.length) {
+      ['f-avg','f-high','f-low'].forEach(id => document.getElementById(id).textContent = '—');
+      return;
+    }
+    const pcts = grades.map(g => +g.pct);
+    document.getElementById('f-avg').textContent  = avg(pcts).toFixed(0) + '%';
+    document.getElementById('f-high').textContent = Math.max(...pcts) + '%';
+    document.getElementById('f-low').textContent  = Math.min(...pcts) + '%';
+  }
+
+  const TYPE_ICONS = { exam:'📝', quiz:'❓', homework:'📖', project:'🏗️', other:'📌' };
+  const TYPE_COLORS = { exam:'var(--blue-dim)', quiz:'var(--amber-dim)', homework:'var(--green-dim)', project:'var(--purple-dim)', other:'var(--card-2)' };
+
+  function renderList(grades) {
+    if (!grades.length) {
+      document.getElementById('grade-list').innerHTML = `
+        <div class="ta-empty">
+          <div class="ta-empty-icon">🔍</div>
+          <div class="ta-empty-title">No results</div>
+          <div class="ta-empty-sub">Try a different filter or search term.</div>
+        </div>`;
+      return;
+    }
+    document.getElementById('grade-list').innerHTML = grades.map(g => {
+      const pct   = +g.pct;
+      const color = pct >= 90 ? 'var(--green)' : pct >= 70 ? 'var(--amber)' : 'var(--red)';
+      return `
+        <div class="grade-item">
+          <div class="grade-type-icon" style="background:${TYPE_COLORS[g.type]||'var(--card-2)'}">
+            ${TYPE_ICONS[g.type]||'📌'}
+          </div>
+          <div class="grade-body">
+            <div class="grade-name">${g.assignment_name}</div>
+            <div class="grade-course">${g.course_name}</div>
+          </div>
+          <div class="grade-right">
+            <div class="grade-pct" style="color:${color}">${pct.toFixed(0)}%</div>
+            <div class="grade-date">${formatDate(g.grade_date)}</div>
+          </div>
+          <button class="delete-btn" onclick="deleteGrade(${g.id})">✕</button>
+        </div>`;
+    }).join('');
+  }
+
+  async function deleteGrade(id) {
+    if (!confirm('Remove this grade?')) return;
+    try {
+      const data = await apiDelete(`/api/student_grades.php?id=${id}&user_id=${user.id}`);
+      if (data.success) { showToast('Removed'); loadGrades(); }
+    } catch { showToast('Could not delete.'); }
+  }
+</script>
+</body>
+</html>

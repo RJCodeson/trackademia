@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trackademia — Analytics</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ta.css">
+</head>
+<body>
+<div class="ta-screen">
+  <div class="ta-status">
+    <span id="status-time">9:41</span>
+    <div class="ta-status-icons"><span>●●●</span><span>🔋</span></div>
+  </div>
+
+  <div class="ta-content" style="padding-top:8px">
+    <div class="ta-topbar-title" style="margin-bottom:4px">Analytics</div>
+    <div style="font-size:14px;color:var(--text-3);margin-bottom:16px">Class performance at a glance.</div>
+
+    <select class="ta-input" id="class-select" onchange="loadAnalytics()" style="margin-bottom:20px">
+      <option value="">Select a class…</option>
+    </select>
+
+    <!-- Class ring -->
+    <div class="ta-ring-hero" id="class-hero" style="display:none;margin-bottom:12px">
+      <div class="ta-ring-row">
+        <div class="ta-ring-wrap">
+          <svg id="class-ring" viewBox="0 0 110 110"></svg>
+          <div class="ta-ring-center">
+            <div class="ta-ring-val" id="ca-avg">—</div>
+            <div class="ta-ring-unit">Class avg</div>
+          </div>
+        </div>
+        <div class="ta-ring-meta">
+          <h2 id="ca-name">—</h2>
+          <p id="ca-sub" style="font-size:13px;color:var(--text-3);margin-top:4px"></p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            <span class="ta-badge info" id="ca-high">High —</span>
+            <span class="ta-badge down" id="ca-low">Low —</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat strip -->
+    <div class="ta-stat-strip cols-4" id="ca-stats" style="display:none;margin-bottom:20px">
+      <div class="ta-stat-tile" style="--accent:#00C896">
+        <div class="ta-stat-val" id="dist-a">—</div>
+        <div class="ta-stat-label">A grades</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#4A8FF5">
+        <div class="ta-stat-val" id="dist-b">—</div>
+        <div class="ta-stat-label">B grades</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#F5A623">
+        <div class="ta-stat-val" id="dist-c">—</div>
+        <div class="ta-stat-label">C grades</div>
+      </div>
+      <div class="ta-stat-tile" style="--accent:#E8453C">
+        <div class="ta-stat-val" id="dist-f">—</div>
+        <div class="ta-stat-label">Below C</div>
+      </div>
+    </div>
+
+    <!-- Bar chart -->
+    <div id="chart-section" style="display:none">
+      <div class="ta-section-label">Per-assessment averages</div>
+      <div class="ta-card" style="padding:16px 16px 10px;margin-bottom:12px">
+        <div class="ta-chart-wrap" style="height:200px">
+          <canvas id="bar-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Student leaderboard -->
+    <div id="students-section" style="display:none">
+      <div class="ta-section-label">Student standings</div>
+      <div class="ta-card" id="student-standings"></div>
+    </div>
+
+    <!-- Insights -->
+    <div id="insights-section" style="display:none">
+      <div class="ta-section-label">Class insights</div>
+      <div id="class-insights"></div>
+    </div>
+
+    <div id="empty-state">
+      <div class="ta-empty" style="padding:48px 0">
+        <div class="ta-empty-icon">📊</div>
+        <div class="ta-empty-title">Select a class</div>
+        <div class="ta-empty-sub">Choose a class above to see its analytics.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="ta-tab-nav">
+  <a class="ta-tab" href="./prof-dashboard.html"><span class="ta-tab-icon">📋</span><span class="ta-tab-label">Classes</span></a>
+  <a class="ta-tab" href="./prof-add-grade.html"><span class="ta-tab-icon">✏️</span><span class="ta-tab-label">Add grade</span></a>
+  <a class="ta-tab" href="./prof-exams.html"><span class="ta-tab-icon">📝</span><span class="ta-tab-label">Exams</span></a>
+  <a class="ta-tab active" href="./prof-analytics.html"><span class="ta-tab-icon">📊</span><span class="ta-tab-label">Analytics</span></a>
+</nav>
+
+<div class="ta-toast" id="ta-toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="./ta.js"></script>
+<script>
+  const user = requireAuth('professor');
+  if (user) init();
+  let barChart = null;
+
+  function init() {
+    document.getElementById('status-time').textContent =
+      new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', hour12:false });
+    chartDefaults();
+    loadClasses();
+  }
+
+  async function loadClasses() {
+    const res  = await apiFetch(`/api/professor_grades.php?action=classes&user_id=${user.id}`);
+    const data = await res.json();
+    const sel  = document.getElementById('class-select');
+    (Array.isArray(data) ? data : []).forEach(c => {
+      const o = document.createElement('option'); o.value = c.id;
+      o.textContent = c.class_name + (c.class_code ? ' · '+c.class_code : '');
+      sel.appendChild(o);
+    });
+    if (data.length) { sel.value = data[0].id; loadAnalytics(); }
+  }
+
+  async function loadAnalytics() {
+    const classId = document.getElementById('class-select').value;
+    if (!classId) return;
+    try {
+      const res  = await apiFetch(`/api/professor_grades.php?action=analytics&class_id=${classId}`);
+      const data = await res.json();
+      const cls  = document.getElementById('class-select').options[document.getElementById('class-select').selectedIndex].text;
+      renderAll(cls, data);
+    } catch { showToast('Cannot reach server.'); }
+  }
+
+  function renderAll(clsName, data) {
+    document.getElementById('empty-state').style.display = 'none';
+    ['class-hero','ca-stats','chart-section','students-section','insights-section']
+      .forEach(id => document.getElementById(id).style.display = 'block');
+
+    const s   = data.stats || {};
+    const a   = +(s.avg || 0);
+
+    // Hero ring
+    buildRing(document.getElementById('class-ring'), a,
+      a >= 85 ? '#00C896' : a >= 70 ? '#F5A623' : '#E8453C');
+    document.getElementById('ca-avg').textContent  = a ? a + '%' : '—';
+    document.getElementById('ca-name').textContent = clsName;
+    document.getElementById('ca-sub').textContent  =
+      (s.student_count||0) + ' students · ' + (data.students||[]).reduce((t,s)=>t+(s.count||0),0) + ' grades';
+    document.getElementById('ca-high').textContent = 'High ' + (s.highest||'—') + '%';
+    document.getElementById('ca-low').textContent  = 'Low '  + (s.lowest ||'—') + '%';
+
+    // Distribution
+    document.getElementById('dist-a').textContent = s.grade_a || 0;
+    document.getElementById('dist-b').textContent = s.grade_b || 0;
+    document.getElementById('dist-c').textContent = s.grade_c || 0;
+    document.getElementById('dist-f').textContent = s.grade_f || 0;
+
+    // Bar chart — per-assessment averages
+    const examMap = {};
+    (data.students||[]).forEach(stu => {
+      (stu.grades||[]).forEach(g => {
+        if (!examMap[g.assignment_name]) examMap[g.assignment_name] = [];
+        examMap[g.assignment_name].push(+g.pct);
+      });
+    });
+    const examLabels = Object.keys(examMap);
+    const examAvgs   = examLabels.map(k => +avg(examMap[k]).toFixed(1));
+    const ctx = document.getElementById('bar-chart').getContext('2d');
+    if (barChart) barChart.destroy();
+    barChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: examLabels.map(l => l.length>12 ? l.slice(0,11)+'…' : l),
+        datasets: [{
+          label: 'Class avg %',
+          data: examAvgs,
+          backgroundColor: examAvgs.map(v => v>=85?'rgba(0,200,150,0.7)':v>=70?'rgba(245,166,35,0.7)':'rgba(232,69,60,0.7)'),
+          borderRadius: 6, borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false} },
+        scales:{
+          y:{ min:0, max:100,
+            ticks:{callback:v=>v+'%',color:'#556070',font:{size:10}},
+            grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false} },
+          x:{ ticks:{color:'#556070',font:{size:10},maxRotation:30},
+            grid:{display:false}, border:{display:false} }
+        }
+      }
+    });
+
+    // Student standings
+    const students = [...(data.students||[])].sort((a,b) => (b.avg||0)-(a.avg||0));
+    document.getElementById('student-standings').innerHTML = students.map((s, i) => {
+      const trend = getTrend(s.scores||[]);
+      const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+      return `<div class="ta-row">
+        <div style="width:28px;text-align:center;font-size:16px;flex-shrink:0">${medal||'#'+(i+1)}</div>
+        <div class="ta-row-body">
+          <div class="ta-row-title">${s.student_name}</div>
+          <div class="ta-row-sub">${s.count||0} grades · ${trend.label}</div>
+        </div>
+        <div class="ta-row-right">
+          ${s.avg ? `<span class="ta-score ${scoreClass(+s.avg)}">${s.avg}%</span>` : '<span style="color:var(--text-4);font-size:12px">No grades</span>'}
+        </div>
+      </div>`;
+    }).join('') || '<div style="color:var(--text-4);font-size:13px;padding:12px 0">No students yet.</div>';
+
+    // Insights
+    const ins = [];
+    if (a) {
+      ins.push({ color: a>=85?'var(--green)':a>=70?'var(--amber)':'var(--red)', label:'Class average',
+        text: a>=85 ? `Class average is strong at ${a}%. Most students are performing well.`
+            : a>=70 ? `Class average of ${a}% is acceptable. Consider reviewing lower-scoring assignments.`
+            :         `Class average of ${a}% is a concern. High-risk students may need additional support.` });
+    }
+    const failing = +(s.grade_f||0);
+    if (failing > 0) {
+      ins.push({ color:'var(--red)', label:'At-risk students',
+        text: `${failing} student${failing>1?'s are':' is'} scoring below 70%. Consider reaching out or offering additional resources.` });
+    }
+    const topScore = +(s.highest||0);
+    if (topScore >= 95) {
+      ins.push({ color:'var(--green)', label:'Top performance',
+        text: `Highest score is ${topScore}%. Excellent achievement — recognize top performers.` });
+    }
+    document.getElementById('class-insights').innerHTML = ins.length
+      ? ins.map(i=>`<div class="ta-insight" style="--accent-color:${i.color}">
+          <div class="ta-insight-label">${i.label}</div>
+          <div class="ta-insight-text">${i.text}</div>
+        </div>`).join('')
+      : '<div style="color:var(--text-4);font-size:13px;padding:8px 0">Add more grades to unlock insights.</div>';
+  }
+</script>
+</body>
+</html>

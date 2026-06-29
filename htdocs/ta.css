@@ -1,0 +1,660 @@
+/* ─────────────────────────────────────────────────────────────
+   TRACKADEMIA — Premium Mobile-First Design System
+   Dark base · Amber accent · iOS-native rhythm
+   ───────────────────────────────────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  /* ── Palette ── */
+  --bg:         #0D0F14;
+  --surface:    #161B25;
+  --card:       #1E2535;
+  --card-2:     #242D40;
+  --border:     rgba(255,255,255,0.07);
+  --border-2:   rgba(255,255,255,0.04);
+
+  --amber:      #23a1f5;
+  --amber-dim:  rgba(35, 161, 245, 0.12);
+  --amber-glow: rgba(35, 144, 245, 0.2);
+  --green:      #00C896;
+  --green-dim:  rgba(0,200,150,0.12);
+  --red:        #E8453C;
+  --red-dim:    rgba(232,69,60,0.12);
+  --blue:       #4A8FF5;
+  --blue-dim:   rgba(74,143,245,0.12);
+  --purple:     #8B6FE8;
+  --purple-dim: rgba(139,111,232,0.12);
+
+  --text-1:     #F0F4FF;
+  --text-2:     #B8C5DD;
+  --text-3:     #8A9BBF;
+  --text-4:     #556070;
+
+  /* ── Type ── */
+  --font:       'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* ── Radii ── */
+  --r-sm:  8px;
+  --r-md:  12px;
+  --r-lg:  18px;
+  --r-xl:  24px;
+  --r-2xl: 32px;
+
+  /* ── Spacing ── */
+  --page-x: 20px;
+  --safe-bottom: 90px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* ── Screen wrapper ── */
+.ta-screen {
+  max-width: 430px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: var(--bg);
+  position: relative;
+  overflow-x: hidden;
+  padding-bottom: var(--safe-bottom);
+}
+
+
+
+.ta-status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* ── Top bar / nav header ── */
+.ta-topbar {
+  padding: 8px var(--page-x) 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ta-topbar-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-1);
+  letter-spacing: -.6px;
+  line-height: 1;
+}
+
+.ta-topbar-sub {
+  font-size: 14px;
+  color: var(--text-3);
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+/* ── Icon button ── */
+.ta-icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.ta-icon-btn:hover { background: var(--card-2); }
+
+/* ── Avatar ── */
+.ta-avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--amber-dim);
+  border: 1.5px solid var(--amber);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800;
+  color: var(--amber);
+  flex-shrink: 0;
+  letter-spacing: -.02em;
+}
+
+/* ── Page content padding ── */
+.ta-content { padding: 0 var(--page-x); }
+
+/* ── Section label ── */
+.ta-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--text-4);
+  margin-bottom: 12px;
+  margin-top: 28px;
+}
+
+/* ── Cards ── */
+.ta-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  margin-bottom: 12px;
+}
+
+.ta-card-flat {
+  background: var(--card);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+/* ── Hero ring card (MFP-style) ── */
+.ta-ring-hero {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 24px 20px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ta-ring-hero::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--amber-dim) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.ta-ring-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.ta-ring-wrap {
+  position: relative;
+  width: 110px; height: 110px;
+  flex-shrink: 0;
+}
+
+.ta-ring-wrap svg {
+  width: 110px; height: 110px;
+}
+
+.ta-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ta-ring-val {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text-1);
+  letter-spacing: -.04em;
+  line-height: 1;
+}
+
+.ta-ring-unit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-top: 2px;
+}
+
+.ta-ring-meta { flex: 1; }
+
+.ta-ring-meta h2 {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-1);
+  letter-spacing: -.3px;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+.ta-ring-meta p {
+  font-size: 13px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+
+/* ── Trend badge ── */
+.ta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+.ta-badge.up     { background: var(--green-dim);  color: var(--green); }
+.ta-badge.down   { background: var(--red-dim);    color: var(--red); }
+.ta-badge.flat   { background: var(--amber-dim);  color: var(--amber); }
+.ta-badge.info   { background: var(--blue-dim);   color: var(--blue); }
+.ta-badge.purple { background: var(--purple-dim); color: var(--purple); }
+
+/* ── Stat strip ── */
+.ta-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ta-stat-strip.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.ta-stat-strip.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+.ta-stat-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 14px 12px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.ta-stat-tile::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent, var(--amber));
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+
+.ta-stat-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--accent, var(--amber));
+  letter-spacing: -.04em;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.ta-stat-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-4);
+}
+
+/* ── Row list items ── */
+.ta-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-2);
+  cursor: pointer;
+  transition: opacity .1s;
+}
+.ta-row:last-child { border-bottom: none; }
+.ta-row:active { opacity: 0.7; }
+
+.ta-row-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.ta-row-body { flex: 1; min-width: 0; }
+.ta-row-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+.ta-row-sub   { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.ta-row-right { font-size: 13px; font-weight: 700; color: var(--text-3); flex-shrink: 0; }
+
+/* ── Chart container ── */
+.ta-chart-wrap {
+  position: relative;
+  height: 180px;
+  margin-top: 4px;
+}
+
+/* ── Score badge ── */
+.ta-score {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ta-score.a  { background: var(--green-dim);  color: var(--green); }
+.ta-score.b  { background: var(--blue-dim);   color: var(--blue); }
+.ta-score.c  { background: var(--amber-dim);  color: var(--amber); }
+.ta-score.f  { background: var(--red-dim);    color: var(--red); }
+
+/* ── Progress bar ── */
+.ta-progress-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-2);
+}
+.ta-progress-row:last-child { border-bottom: none; }
+.ta-progress-label { font-size: 13px; font-weight: 600; width: 120px; flex-shrink: 0; }
+.ta-progress-bar-wrap { flex: 1; height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; }
+.ta-progress-bar { height: 5px; border-radius: 3px; transition: width .6s; }
+.ta-progress-val { font-size: 13px; font-weight: 700; width: 44px; text-align: right; flex-shrink: 0; }
+
+/* ── Forms ── */
+.ta-field { margin-bottom: 14px; }
+
+.ta-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-4);
+  margin-bottom: 6px;
+}
+
+.ta-input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  font-size: 15px;
+  font-family: var(--font);
+  font-weight: 500;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none;
+}
+.ta-input:focus {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-dim);
+}
+.ta-input::placeholder { color: var(--text-4); }
+.ta-input option { background: var(--card); }
+
+.ta-input-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ── Buttons ── */
+.ta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--amber);
+  color: #0D0F14;
+  border: none;
+  padding: 15px 24px;
+  border-radius: var(--r-md);
+  font-size: 15px;
+  font-weight: 800;
+  font-family: var(--font);
+  cursor: pointer;
+  letter-spacing: -.01em;
+  transition: opacity .15s, transform .1s;
+}
+.ta-btn:hover   { opacity: 0.92; }
+.ta-btn:active  { transform: scale(0.98); }
+
+.ta-btn-ghost {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: var(--r-md);
+  padding: 13px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.ta-btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+.ta-btn-sm {
+  padding: 8px 16px;
+  font-size: 13px;
+  border-radius: var(--r-sm);
+}
+
+/* ── Bottom tab nav ── */
+.ta-tab-nav {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding: 10px 0 28px;
+  z-index: 200;
+}
+
+.ta-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color .15s;
+  color: var(--text-4);
+}
+
+.ta-tab.active { color: var(--amber); }
+
+.ta-tab-icon {
+  font-size: 22px;
+  line-height: 1;
+  transition: transform .15s;
+}
+.ta-tab.active .ta-tab-icon { transform: scale(1.1); }
+
+.ta-tab-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* ── Habit tracker tile ── */
+.ta-habit-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.ta-habit-dot {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background .15s;
+}
+.ta-habit-dot.done   { background: var(--amber); }
+.ta-habit-dot.partial { background: var(--amber-dim); border: 1px solid var(--amber); }
+
+/* ── Insight block ── */
+.ta-insight {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-color, var(--amber));
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.ta-insight-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--accent-color, var(--amber));
+  margin-bottom: 5px;
+}
+.ta-insight-text {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.65;
+}
+
+/* ── Empty state ── */
+.ta-empty {
+  text-align: center;
+  padding: 40px 20px;
+}
+.ta-empty-icon { font-size: 36px; margin-bottom: 12px; }
+.ta-empty-title { font-size: 17px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; }
+.ta-empty-sub   { font-size: 13px; color: var(--text-3); line-height: 1.6; }
+
+/* ── Toast ── */
+.ta-toast {
+  position: fixed;
+  bottom: 100px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+  z-index: 999;
+  max-width: 320px;
+}
+.ta-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Divider ── */
+.ta-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0;
+}
+
+/* ── Scrollable horizontal strip ── */
+.ta-hscroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 0 var(--page-x) 4px;
+  margin: 0 calc(-1 * var(--page-x));
+  scrollbar-width: none;
+}
+.ta-hscroll::-webkit-scrollbar { display: none; }
+
+/* ── Pill filter ── */
+.ta-pill {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all .15s;
+  flex-shrink: 0;
+  background: transparent;
+}
+.ta-pill.active {
+  background: var(--amber);
+  color: #0D0F14;
+  border-color: var(--amber);
+}
+
+/* ── Table ── */
+.ta-table { width: 100%; border-collapse: collapse; }
+.ta-table thead th {
+  font-size: 10px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .09em;
+  color: var(--text-4);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.ta-table tbody tr { border-bottom: 1px solid var(--border-2); transition: background .1s; }
+.ta-table tbody tr:last-child { border-bottom: none; }
+.ta-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+.ta-table tbody td { padding: 12px 14px; font-size: 13px; }
+
+/* ── Floating action button ── */
+.ta-fab {
+  position: fixed;
+  bottom: 90px; right: 20px;
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #0D0F14;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  font-weight: 300;
+  box-shadow: 0 4px 20px rgba(245,166,35,0.4);
+  cursor: pointer;
+  z-index: 150;
+  border: none;
+  transition: transform .15s, box-shadow .15s;
+}
+.ta-fab:active { transform: scale(0.94); box-shadow: 0 2px 10px rgba(245,166,35,0.3); }
+
+/* ── Greeting strip ── */
+.ta-greeting {
+  padding: 20px var(--page-x) 4px;
+}
+.ta-greeting-name {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text-1);
+  letter-spacing: -.5px;
+  line-height: 1.1;
+}
+.ta-greeting-sub {
+  font-size: 14px;
+  color: var(--text-3);
+  margin-top: 3px;
+}
+
+/* ── Responsive ── */
+@media (min-width: 430px) {
+  .ta-tab-nav { border-radius: 0; }
+}
+
+@media (max-width: 380px) {
+  :root { --page-x: 16px; }
+  .ta-ring-val { font-size: 22px; }
+  .ta-topbar-title { font-size: 24px; }
+}
